@@ -1,0 +1,119 @@
+"""Offline checks for the frozen 0.4.0 beta. No game files, SMAPI or network required."""
+import csv
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile
+
+ROOT = Path(__file__).resolve().parents[1]
+RELEASE = ROOT / "releases" / "StardewBake-0.4.0-win-x64.zip"
+SRC = ROOT / "src" / "StardewBake"
+FILES = ["StardewBake.dll", "manifest.json", "config.json"]
+ZIP_SHA = "9427eebe1eea5438bee868dc7e3c192dc89fc1168bd511cada0c1ee62bdff7c2"
+DLL_SHA = "f5eda84a3a2a36a4d7b4e395f1d13da3f2f5ee80c8c1c442600705f6237d3aec"
+
+
+def rows(file):
+    with (ROOT / "docs" / "evidence" / file).open(encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+class BetaPackage(unittest.TestCase):
+    def test_exact_payload(self):
+        self.assertEqual(hashlib.sha256(RELEASE.read_bytes()).hexdigest(), ZIP_SHA)
+        self.assertEqual(RELEASE.with_suffix(".zip.sha256").read_text("ascii").split(),
+                         [ZIP_SHA, RELEASE.name])
+        with ZipFile(RELEASE) as z:
+            self.assertIsNone(z.testzip())
+            self.assertCountEqual(z.namelist(), ["StardewBake/" + name for name in FILES])
+            self.assertEqual(hashlib.sha256(z.read("StardewBake/StardewBake.dll")).hexdigest(), DLL_SHA)
+            for name in FILES[1:]:
+                self.assertEqual(z.read("StardewBake/" + name), (SRC / name).read_bytes())
+
+    def test_manifest_and_defaults(self):
+        manifest = json.loads((SRC / "manifest.json").read_bytes())
+        project = ET.parse(SRC / "StardewBake.csproj")
+        self.assertEqual(manifest["Version"], "0.4.0")
+        self.assertEqual(project.findtext(".//Version"), manifest["Version"])
+        self.assertEqual(manifest["MinimumApiVersion"], "4.5.2")
+        self.assertEqual(manifest["UniqueID"], "Local.StardewBake")
+        self.assertEqual(manifest["EntryDll"], FILES[0])
+        self.assertFalse(manifest.get("Dependencies"))
+        self.assertEqual(json.loads((SRC / "config.json").read_bytes()),
+                         dict(Enabled=True, EnableStartup=True, CacheSizeMiB=64, LogStats=False))
+
+    def test_install_and_remove(self):
+        with tempfile.TemporaryDirectory(prefix="StardewBake-check-") as temp:
+            root = Path(temp).resolve()
+            mods = root / "Mods"
+            other = mods / "AnotherMod"
+            other.mkdir(parents=True)
+            sentinel = other / "config.json"
+            sentinel.write_bytes(b'{"unchanged":true}')
+            with ZipFile(RELEASE) as z:
+                self.assertCountEqual(z.namelist(), ["StardewBake/" + name for name in FILES])
+                z.extractall(mods)
+            installed = mods / "StardewBake"
+            self.assertCountEqual([p.name for p in installed.iterdir()], FILES)
+            entry = json.loads((installed / "manifest.json").read_bytes())["EntryDll"]
+            self.assertTrue((installed / entry).is_file())
+            target = root / "disabled"
+            self.assertEqual(installed.resolve(), root / "Mods" / "StardewBake")
+            self.assertEqual(target.resolve(), root / "disabled")
+            installed.rename(target)
+            self.assertEqual(list(mods.iterdir()), [other])
+            self.assertEqual(sentinel.read_bytes(), b'{"unchanged":true}')
+
+
+class RecordedEvidence(unittest.TestCase):
+    def test_timing_endpoints(self):
+        markers = {"stock": {}, "on": {}, "audit": {}}
+        for r in rows("markers.csv"):
+            mode, key = r["mode"], r["marker"]
+            self.assertNotIn(key, markers[mode])
+            markers[mode][key] = int(r["elapsed_us"])
+        for mode, t in markers.items():
+            self.assertEqual(t["launch"], 0)
+            self.assertNotIn("control", t)
+            order = [t[k] for k in ("launch", "title", "selection", "loading", "playing",
+                                    "save_begin", "save_end", "day_begin", "day_end",
+                                    "notice_ready", "finished")]
+            self.assertEqual(order, sorted(set(order)))
+        # Audit includes readbacks. Leave it out of the timing comparison.
+        stock, on = markers["stock"], markers["on"]
+        for a, b, expected_us in [
+            ("launch", "title", 17102024),
+            ("selection", "playing", 66352179),
+            ("playing", "notice_ready", 3888962),
+            ("launch", "notice_ready", 87292541),
+        ]:
+            self.assertEqual((stock[b] - stock[a]) - (on[b] - on[a]), expected_us)
+
+    def test_pixel_sequences(self):
+        counts = {}
+        for p in rows("pixels.csv"):
+            name = p["asset"]
+            counts[name] = counts.get(name, 0) + 1
+            self.assertEqual(int(p["ordinal"]), counts[name])
+            self.assertGreater(int(p["width"]), 0)
+            self.assertGreater(int(p["height"]), 0)
+            self.assertRegex(p["mod_sha256"], r"^[0-9A-F]{64}$")
+            self.assertEqual(p["original_sha256"], p["mod_sha256"])
+        self.assertEqual(counts, {"Maps/spring_outdoorsTileSheet": 34, "Maps/spring_town": 24,
+                                  "Maps/spring_z_extras": 5, "LooseSprites/Cursors": 9,
+                                  "LooseSprites/Cursors_1_6": 2})
+
+    def test_cache_counters(self):
+        phases = rows("cache.csv")
+        self.assertEqual([r["phase"] for r in phases], ["startup", "pre", "world", "post"])
+        for r in phases:
+            self.assertEqual(int(r["requests"]), sum(int(r[k]) for k in ("hits", "misses", "skipped")))
+            self.assertLessEqual(int(r["peakBytes"]), 64 * 1024**2)
+        self.assertEqual(sum(int(r["hits"]) for r in phases), 6766)
+
+
+if __name__ == "__main__":
+    unittest.main()

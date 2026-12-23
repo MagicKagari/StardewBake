@@ -1,0 +1,45 @@
+"""Build the SMAPI ZIP in artifacts/. Never deploy or modify releases/."""
+from hashlib import sha256
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src" / "StardewBake"
+OUTPUT = ROOT / "artifacts"
+FILES = ("StardewBake.dll", "manifest.json", "config.json")
+
+
+def package():
+    manifest = json.loads((SRC / "manifest.json").read_bytes())
+    version = ET.parse(SRC / "StardewBake.csproj").findtext(".//Version")
+    if (manifest["Version"] != version or manifest["UniqueID"] != "Local.StardewBake"
+            or manifest["EntryDll"] != FILES[0]):
+        raise ValueError("Manifest and project disagree")
+    dll = SRC / "bin" / "Release" / "net6.0" / FILES[0]
+    if any(p.stat().st_mtime_ns > dll.stat().st_mtime_ns for p in SRC.glob("*.cs")):
+        raise ValueError("Rebuild the release DLL before packaging")
+    payload = {name: (dll if name == FILES[0] else SRC / name).read_bytes() for name in FILES}
+    json.loads(payload["config.json"])
+    staging = OUTPUT / "StardewBake"
+    staging.mkdir(parents=True, exist_ok=True)
+    if staging.resolve() != staging or any(p.name not in FILES or p.is_symlink()
+                                           or not p.is_file() for p in staging.iterdir()):
+        raise ValueError("Unexpected staging directory or leftover files")
+    archive = OUTPUT / f"StardewBake-{version}-win-x64.zip"
+    with ZipFile(archive, "w") as z:
+        for name, data in payload.items():
+            (staging / name).write_bytes(data)
+            entry = ZipInfo("StardewBake/" + name, (2026, 1, 1, 0, 0, 0))
+            z.writestr(entry, data, compress_type=ZIP_DEFLATED)
+    with ZipFile(archive) as z:
+        if z.testzip() or {k: z.read("StardewBake/" + k) for k in FILES} != payload:
+            raise RuntimeError("Archive verification failed")
+    digest = sha256(archive.read_bytes()).hexdigest()
+    archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")
+    print("Built", archive.name, "SHA-256", digest)
+
+
+if __name__ == "__main__":
+    package()

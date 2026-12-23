@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/StardewBake/*.cs;Run.cs"/>
+    <Reference Include="Stardew Valley" HintPath="$(GamePath)/Stardew Valley.dll"/>
+    <Reference Include="StardewValley.GameData" HintPath="$(GamePath)/StardewValley.GameData.dll"/>
+    <Reference Include="StardewModdingAPI" HintPath="$(GamePath)/StardewModdingAPI.dll"/>
+    <Reference Include="MonoGame.Framework" HintPath="$(GamePath)/MonoGame.Framework.dll"/>
+    <Reference Include="SkiaSharp" HintPath="$(GamePath)/SkiaSharp.dll"/>
+    <Reference Include="xTile" HintPath="$(GamePath)/xTile.dll"/>
+    <Reference Include="$(GamePath)/smapi-internal/*.dll"/>
+    <None Include="$(GamePath)/libSkiaSharp.dll" Link="libSkiaSharp.dll" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

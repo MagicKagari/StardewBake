@@ -1,0 +1,32 @@
+# Local builds and test fixtures
+artifacts/
+**/bin/
+**/obj/
+*.dll
+*.exe
+*.pdb
+*.zip
+!releases/StardewBake-0.4.0-win-x64.zip
+__pycache__/
+*.pyc
+
+# Game data, user files and diagnostic captures
+.private/
+Stardew Valley/
+Mods/
+Saves/
+ErrorLogs/
+*.log
+SMAPI-*.txt
+*.nettrace
+*.etl
+*.dmp
+*.xnb
+*.tmx
+startup_preferences
+*.user
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

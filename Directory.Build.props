@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Match the tested beta metadata in a Git checkout and a source archive. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>

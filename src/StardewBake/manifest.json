@@ -1,0 +1,9 @@
+{
+  "Name": "StardewBake",
+  "Author": "StardewBake",
+  "Version": "0.4.0",
+  "Description": "Reuses verified raw PNG pixels during startup and save loading. Local test build.",
+  "UniqueID": "Local.StardewBake",
+  "EntryDll": "StardewBake.dll",
+  "MinimumApiVersion": "4.5.2"
+}
