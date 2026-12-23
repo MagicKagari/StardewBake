@@ -36,7 +36,8 @@ The next table pairs launches within each round. Negative values mean that the f
 | 256 MiB | 7,219 | 0 | 164.74 MiB |
 
 - Every launch passed the same workload, error, map-edit and save-integrity checks. Phase counters were identical across the four rounds of each setting.
-- Each launch used a fresh game copy, so the files had been read recently. These are not cold-disk timings. One uncounted launch came first.
+- Each launch used a fresh game copy. These are not cold-disk timings. One uncounted launch came first.
+- **Fresh copies inflate the absolute times.** Opening newly copied files was much slower than opening them again, which is consistent with on-access virus scanning (Windows Defender was active). Every setting was affected in the same way. A later single launch with default settings, after every file in the copy had been read once, reached the prompt in 183.86 s. No launch with StardewBake disabled was measured under those conditions, so the saving there is unknown.
 - Testing paused after the sixth launch. The seventh was stopped early and rerun later the same day.
 - Background CPU use varied and was higher on average in the disabled group. One 64 MiB run and one 256 MiB run had more background load per second than any disabled run, with no visible slowdown.
 - The harness sets `DOTNET_TieredCompilation=0` for all settings. Absolute times can differ from a normal launch.

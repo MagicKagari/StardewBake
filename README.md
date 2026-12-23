@@ -74,7 +74,7 @@ One Windows installation with **144 code mods and 629 content packs**, using the
 | `playingGameMode` to first responsive prompt | 44.56 s | 40.18 s |
 | **Launch to first responsive prompt** | **340.97 s** | **250.41 s** |
 
-The default settings were faster in all four rounds, by 79 to 96 seconds. Raising `CacheSizeMiB` to 128 or 256 gave no measurable benefit on this pack.
+The default settings were faster in all four rounds, by 79 to 96 seconds. Raising `CacheSizeMiB` to 128 or 256 gave no measurable benefit on this pack. Each launch used a fresh game copy, which makes these absolute times longer than repeated launches of an existing installation. See the [validation notes](docs/VALIDATION.md).
 
 The total includes the time spent listing and selecting a save. A story prompt blocked free movement, so the run ended there. The default settings reused **6,766 decodes** per launch. In a separate pixel check, all **74 sampled texture outputs** matched the reference. Packs with few repeated PNGs may see little benefit or a slowdown from hashing.
 
