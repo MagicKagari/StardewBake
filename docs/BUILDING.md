@@ -11,7 +11,7 @@ python -B -m unittest discover -s tests -v
 Get-FileHash -Algorithm SHA256 .\releases\StardewBake-0.4.0-win-x64.zip
 ```
 
-The six checks cover the ZIP contents, manifest, default settings, installation and removal in a temporary folder, the timing calculations, pixel sequence digests and cache bounds. They validate recorded data. They do not launch the game or produce new measurements.
+The seven checks cover the ZIP contents, manifest, default settings, installation and removal in a temporary folder, the original and repeated timing calculations, pixel sequence digests and cache bounds. They validate recorded data. They do not launch the game or produce new measurements.
 
 ## Compile the mod
 

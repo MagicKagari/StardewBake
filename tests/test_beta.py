@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 from pathlib import Path
+import statistics
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -116,6 +117,31 @@ class RecordedEvidence(unittest.TestCase):
             self.assertEqual(int(r["requests"]), sum(int(r[k]) for k in ("hits", "misses", "skipped")))
             self.assertLessEqual(int(r["peakBytes"]), 64 * 1024**2)
         self.assertEqual(sum(int(r["hits"]) for r in phases), 6766)
+
+    def test_repeated_rounds(self):
+        runs = rows("rounds.csv")
+        modes = {"off", "64", "128", "256"}
+        self.assertEqual([int(r["position"]) for r in runs], list(range(1, 17)))
+        by_round = [runs[i:i + 4] for i in range(0, 16, 4)]
+        for group in by_round + [runs[i::4] for i in range(4)]:
+            self.assertEqual({r["mode"] for r in group}, modes)
+        total = [{r["mode"]: float(r["launch_notice_s"]) for r in g} for g in by_round]
+        medians = {m: round(statistics.median(t[m] for t in total), 2) for m in modes}
+        self.assertEqual(medians, {"off": 340.97, "64": 250.41, "128": 251.10, "256": 251.50})
+        self.assertTrue(all(t["64"] < t["off"] for t in total))
+        for m in ("128", "256"):
+            self.assertEqual(sum(t[m] < t["64"] for t in total), 2)
+        for name in ("README.md", "docs/VALIDATION.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            self.assertIn("340.97", text)
+            self.assertIn("250.41", text)
+
+        sizes = rows("cache-sizes.csv")
+        for r in sizes:
+            self.assertEqual(int(r["requests"]), sum(int(r[k]) for k in ("hits", "misses", "skipped")))
+            self.assertLessEqual(int(r["peakBytes"]), int(r["limitMiB"]) * 1024**2)
+        default = [{k: v for k, v in r.items() if k != "limitMiB"} for r in sizes if r["limitMiB"] == "64"]
+        self.assertEqual(default, rows("cache.csv"))
 
 
 if __name__ == "__main__":

@@ -1,8 +1,52 @@
 # Validation record for 0.4.0 beta
 
-Measured on 2026-12-21 using Windows x64, Stardew Valley 1.6.15 build 24356, SMAPI 4.5.2, Content Patcher 2.9.1 and PyTK Lite 1.24.0. The save was on Spring 1, using Simplified Chinese.
+Measured on 2026-12-21 and 2026-12-23 using Windows x64, Stardew Valley 1.6.15 build 24356, SMAPI 4.5.2, Content Patcher 2.9.1 and PyTK Lite 1.24.0. The save was on Spring 1, using Simplified Chinese.
 
-## Scope and method
+## Repeated comparison
+
+Measured on 2026-12-23 on the same machine, with the same pack, save and 0.4.0 DLL. Sixteen timed launches covered four settings in four rounds. Each setting ran once per round and once in every position, and followed each other setting once. The only difference was `config.json`. The baseline here is StardewBake installed with `Enabled=false`.
+
+Each cell is the median in seconds, with the range of four launches in parentheses.
+
+| Interval | Disabled | 64 MiB (default) | 128 MiB | 256 MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Launch → interactive title | 158.53 (155.18–158.99) | 142.88 (140.90–144.90) | 142.81 (140.27–146.12) | 144.09 (143.36–145.69) |
+| Selection → playing mode | 135.23 (128.34–137.52) | 64.76 (64.49–66.11) | 64.63 (59.23–65.37) | 64.21 (60.67–66.10) |
+| Playing mode → responsive prompt | 44.56 (42.41–45.24) | 40.18 (39.27–40.79) | 40.01 (39.56–40.95) | 40.58 (40.13–41.21) |
+| **Launch → responsive prompt** | 340.97 (328.29–343.72) | 250.41 (248.07–253.08) | 251.10 (241.47–252.55) | 251.50 (247.02–254.87) |
+
+With the default settings, the median launch to first prompt was 26.6% shorter and save selection to playing mode was 52.1% shorter.
+
+The next table pairs launches within each round. Negative values mean that the first setting was faster from launch to the responsive prompt.
+
+| Pair | Faster rounds | Median difference | Range |
+| --- | ---: | ---: | ---: |
+| 64 MiB vs. disabled | 4 of 4 | −88.67 s | −95.56 to −79.09 s |
+| 128 MiB vs. disabled | 4 of 4 | −88.83 s | −102.26 to −77.82 s |
+| 256 MiB vs. disabled | 4 of 4 | −87.39 s | −96.71 to −77.60 s |
+| 128 MiB vs. 64 MiB | 2 of 4 | −0.04 s | −10.15 to +4.48 s |
+| 256 MiB vs. 64 MiB | 2 of 4 | +0.36 s | −4.60 to +6.81 s |
+
+**The default stays at 64 MiB.** The rule set before the timed runs was to raise it only if a larger cache won all four rounds with a median gain of at least three seconds. Neither did. Larger limits avoided a few hundred more decodes without a measurable time saving.
+
+| Limit | Hits per launch | Evictions | Peak retained pixels during world construction |
+| --- | ---: | ---: | ---: |
+| 64 MiB | 6,766 | 414 | 64.00 MiB |
+| 128 MiB | 7,177 | 69 | 128.00 MiB |
+| 256 MiB | 7,219 | 0 | 164.74 MiB |
+
+- Every launch passed the same workload, error, map-edit and save-integrity checks. Phase counters were identical across the four rounds of each setting.
+- Each launch used a fresh game copy, so the files had been read recently. These are not cold-disk timings. One uncounted launch came first.
+- Testing paused after the sixth launch. The seventh was stopped early and rerun later the same day.
+- Background CPU use varied and was higher on average in the disabled group. One 64 MiB run and one 256 MiB run had more background load per second than any disabled run, with no visible slowdown.
+- The harness sets `DOTNET_TieredCompilation=0` for all settings. Absolute times can differ from a normal launch.
+- Pixel hashes were not captured again. The DLL is the one checked below.
+
+[rounds.csv](evidence/rounds.csv) lists every launch. [cache-sizes.csv](evidence/cache-sizes.csv) lists the counters by limit and phase.
+
+## Original scope and method
+
+The rest of this page records the first measurements from 2026-12-21.
 
 The original workload consisted of 144 code mods and 629 content packs. Each trial used a separate game copy and the same copied save and preferences. An external timing probe selected the test slot and stopped at the first responsive story prompt. This probe is excluded from the mod ZIP.
 
@@ -14,7 +58,7 @@ The original workload consisted of 144 code mods and 629 content packs. Each tri
 
 The trials matched on 165 original binaries, original mod IDs, save contents, preferences and the sequence of outdoor tile edits. Each run retained the existing 439 missing-image messages and two Galaxy initialization or login errors. No additional error-level entries were recorded. Message counts were used for consistency checks only.
 
-## Timing
+## Original timing pair
 
 Each column below represents **one** timed launch. There was no randomized order or control for OS file caching. The observed differences cannot predict results on other installations. The audit run took 256.07 seconds and was excluded from the comparison.
 

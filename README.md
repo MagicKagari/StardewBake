@@ -65,16 +65,18 @@ If you see `Skipped PNG reuse` or `PNG reuse disabled`, search the log for `Star
 
 ## What we measured
 
-One Windows installation with **144 code mods and 629 content packs**, using the same copied save for each run. Each timing column represents one launch. A separate pixel-check run was excluded.
+One Windows installation with **144 code mods and 629 content packs**, using the same copied save for each run. Values are medians of four launches per setting, run in a balanced order.
 
-| Interval | Without StardewBake | With 0.4.0 |
+| Interval | StardewBake disabled | Enabled, default settings |
 | --- | ---: | ---: |
-| Launch to interactive title | 162.02 s | 144.92 s |
-| Save selection to `playingGameMode` | 130.60 s | 64.24 s |
-| `playingGameMode` to first responsive prompt | 44.19 s | 40.30 s |
-| **Launch to first responsive prompt** | **339.16 s** | **251.87 s** |
+| Launch to interactive title | 158.53 s | 142.88 s |
+| Save selection to `playingGameMode` | 135.23 s | 64.76 s |
+| `playingGameMode` to first responsive prompt | 44.56 s | 40.18 s |
+| **Launch to first responsive prompt** | **340.97 s** | **250.41 s** |
 
-The total includes the time spent listing and selecting a save. A story prompt blocked free movement, so the run ended there. The mod reused **6,766 decodes**. All **74 sampled texture outputs** matched the reference. Packs with few repeated PNGs may see little benefit or a slowdown from hashing.
+The default settings were faster in all four rounds, by 79 to 96 seconds. Raising `CacheSizeMiB` to 128 or 256 gave no measurable benefit on this pack.
+
+The total includes the time spent listing and selecting a save. A story prompt blocked free movement, so the run ended there. The default settings reused **6,766 decodes** per launch. In a separate pixel check, all **74 sampled texture outputs** matched the reference. Packs with few repeated PNGs may see little benefit or a slowdown from hashing.
 
 ## For testers and contributors
 
