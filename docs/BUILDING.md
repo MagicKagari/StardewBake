@@ -22,7 +22,7 @@ $game = 'D:\Fixture\Stardew Valley'
 .\build.ps1 -GamePath $game
 ```
 
-Replace the example with a local copy. The script resolves game, SMAPI, MonoGame and Harmony references from `GamePath`, builds Release and packages exactly three files. There is no deployment step. By default, `dotnet` and `python` come from PATH. Use `-DotNet` and `-Python` for other executable paths.
+Replace the example with a local copy. The script resolves game, SMAPI, MonoGame and Harmony references from `GamePath`, builds Release and packages the DLL, manifest, default configuration and [MIT license](../LICENSE). There is no deployment step. By default, `dotnet` and `python` come from PATH. Use `-DotNet` and `-Python` for other executable paths.
 
 | Output | Purpose |
 | --- | --- |

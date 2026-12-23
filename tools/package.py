@@ -21,10 +21,11 @@ def package():
     if any(p.stat().st_mtime_ns > dll.stat().st_mtime_ns for p in SRC.glob("*.cs")):
         raise ValueError("Rebuild the release DLL before packaging")
     payload = {name: (dll if name == FILES[0] else SRC / name).read_bytes() for name in FILES}
+    payload["LICENSE"] = (ROOT / "LICENSE").read_bytes()
     json.loads(payload["config.json"])
     staging = OUTPUT / "StardewBake"
     staging.mkdir(parents=True, exist_ok=True)
-    if staging.resolve() != staging or any(p.name not in FILES or p.is_symlink()
+    if staging.resolve() != staging or any(p.name not in payload or p.is_symlink()
                                            or not p.is_file() for p in staging.iterdir()):
         raise ValueError("Unexpected staging directory or leftover files")
     archive = OUTPUT / f"StardewBake-{version}-win-x64.zip"
@@ -34,7 +35,8 @@ def package():
             entry = ZipInfo("StardewBake/" + name, (2026, 1, 1, 0, 0, 0))
             z.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(archive) as z:
-        if z.testzip() or {k: z.read("StardewBake/" + k) for k in FILES} != payload:
+        if (z.testzip() or z.namelist() != ["StardewBake/" + k for k in payload]
+                or any(z.read("StardewBake/" + k) != data for k, data in payload.items())):
             raise RuntimeError("Archive verification failed")
     digest = sha256(archive.read_bytes()).hexdigest()
     archive.with_suffix(".zip.sha256").write_text(f"{digest}  {archive.name}\n", encoding="ascii")

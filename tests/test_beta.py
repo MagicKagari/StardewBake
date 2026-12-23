@@ -11,8 +11,8 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "releases" / "StardewBake-0.4.0-win-x64.zip"
 SRC = ROOT / "src" / "StardewBake"
-FILES = ["StardewBake.dll", "manifest.json", "config.json"]
-ZIP_SHA = "9427eebe1eea5438bee868dc7e3c192dc89fc1168bd511cada0c1ee62bdff7c2"
+FILES = ["StardewBake.dll", "manifest.json", "config.json", "LICENSE"]
+ZIP_SHA = "291188c205a4b64747302f503a86892086f53c7192d0eb11dae0a412541ef572"
 DLL_SHA = "f5eda84a3a2a36a4d7b4e395f1d13da3f2f5ee80c8c1c442600705f6237d3aec"
 
 
@@ -30,8 +30,11 @@ class BetaPackage(unittest.TestCase):
             self.assertIsNone(z.testzip())
             self.assertCountEqual(z.namelist(), ["StardewBake/" + name for name in FILES])
             self.assertEqual(hashlib.sha256(z.read("StardewBake/StardewBake.dll")).hexdigest(), DLL_SHA)
-            for name in FILES[1:]:
+            for name in ("manifest.json", "config.json"):
                 self.assertEqual(z.read("StardewBake/" + name), (SRC / name).read_bytes())
+            notice = (ROOT / "LICENSE").read_bytes()
+            self.assertTrue(notice.startswith(b"MIT License\n\nCopyright (c) 2026 StardewBake contributors\n"))
+            self.assertEqual(z.read("StardewBake/LICENSE"), notice)
 
     def test_manifest_and_defaults(self):
         manifest = json.loads((SRC / "manifest.json").read_bytes())

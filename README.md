@@ -25,7 +25,8 @@ Mods/
 └── StardewBake/
     ├── StardewBake.dll
     ├── manifest.json
-    └── config.json
+    ├── config.json
+    └── LICENSE
 ```
 
 Look for this line in the SMAPI log with the default settings.
@@ -81,4 +82,10 @@ The total includes the time spent listing and selecting a save. A story prompt b
 - [Read the evidence](docs/VALIDATION.md) for measurement boundaries, raw timing markers, per-phase counters and pixel hashes.
 - [Build and test locally](docs/BUILDING.md) to produce your own ZIP from this checkout. The mod source lives in [src/StardewBake](src/StardewBake).
 
-The Git tag `v0.4.0-beta` identifies the tested snapshot. Its manifest stays at `0.4.0` to preserve the exact tested package. This is a private beta. No redistribution license has been selected.
+The Git tag `v0.4.0-beta` preserves the original test snapshot. The ZIP on `main` adds the license to the same tested DLL, manifest and default settings.
+
+## License
+
+StardewBake is available under the [MIT License](LICENSE). Keep the copyright and license notice with copies of the software. The standalone ZIP includes the same notice.
+
+Stardew Valley, SMAPI and third-party mods remain subject to their respective licenses.
