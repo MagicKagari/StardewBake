@@ -14,7 +14,7 @@ FILES = ("StardewBake.dll", "manifest.json", "config.json", "i18n/default.json",
 def package():
     manifest = json.loads((SRC / "manifest.json").read_bytes())
     version = ET.parse(SRC / "StardewBake.csproj").findtext(".//Version")
-    if (manifest["Version"] != version or manifest["UniqueID"] != "Local.StardewBake"
+    if (manifest["Version"] != version or manifest["UniqueID"] != "MagicKagari.StardewBake"
             or manifest["EntryDll"] != FILES[0]):
         raise ValueError("Manifest and project disagree")
     dll = SRC / "bin" / "Release" / "net6.0" / FILES[0]

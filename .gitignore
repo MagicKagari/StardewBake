@@ -7,6 +7,7 @@ artifacts/
 *.pdb
 *.zip
 !releases/StardewBake-0.4.0-win-x64.zip
+!releases/StardewBake-0.5.0-alpha.2-win-x64.zip
 __pycache__/
 *.pyc
 

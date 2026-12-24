@@ -1,0 +1,76 @@
+name: Test report / 测试反馈
+description: Tell us how it went, also if everything worked / 一切正常也欢迎反馈
+title: "[Test] "
+body:
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result / 结果
+      options:
+        - Faster, no problems / 变快了，没有问题
+        - No difference, no problems / 没感觉到区别，没有问题
+        - Slower / 变慢了
+        - Wrong or outdated images / 图片显示错误或还是旧的
+        - Error or crash / 报错或闪退
+        - The mod did not activate / mod 没有生效
+        - Something else / 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: store
+    attributes:
+      label: Game version from / 游戏来源
+      options:
+        - Steam
+        - GOG
+        - Xbox app / Microsoft Store
+        - Other / 其他
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / 版本
+      description: The first line of the SMAPI log shows both / SMAPI 日志第一行就有
+      placeholder: SMAPI 4.5.2 with Stardew Valley 1.6.15 build 24356
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: StardewBake version / StardewBake 版本
+      placeholder: 0.5.0-alpha.2
+    validations:
+      required: true
+  - type: dropdown
+    id: disk
+    attributes:
+      label: Disk cache (BakeImages) / 硬盘缓存
+      options:
+        - "On / 已打开"
+        - "Off / 没打开"
+        - Not sure / 不确定
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Number of mods and content packs / mod 和内容包数量
+      description: "The SMAPI log says 'Loaded … mods' and 'Loaded … content packs' / SMAPI 日志里有这两行"
+      placeholder: 144 mods, 629 content packs
+  - type: input
+    id: time
+    attributes:
+      label: Loading time without and with StardewBake / 关闭和打开时的加载时间
+      placeholder: 180 s → 120 s
+  - type: textarea
+    id: details
+    attributes:
+      label: What happened / 具体情况
+      description: For problems, what you did, what you saw, and whether it stays with Enabled=false / 有问题的话，写一下做了什么、看到什么，以及 Enabled=false 时是否还在
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines that mention StardewBake / 日志里提到 StardewBake 的几行
+      description: Check for your Windows user name before posting / 发之前检查一下有没有你的 Windows 用户名
+      render: text

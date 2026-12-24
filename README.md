@@ -1,93 +1,75 @@
 # StardewBake
 
-**0.4.0 beta · Windows x64 · Single-player**
+**0.5.0-alpha.2 test build · Windows x64 · Single-player** · [简体中文](README.zh-CN.md)
 
-StardewBake speeds up startup and save loading when several mods ask SMAPI to decode the same PNG again and again. It keeps raw pixels in memory for a short time. Each caller gets a fresh copy, so Content Patcher can still apply edits for the current season, location and save.
+StardewBake shortens startup and save loading for Stardew Valley with large mod collections. Mods ask SMAPI to decode the same PNG files again and again. StardewBake keeps the decoded pixels and hands out copies, first in memory and optionally on disk, so that later launches skip most of the decoding.
 
-[**Download the standalone mod**](releases/StardewBake-0.4.0-win-x64.zip) · [SHA-256](releases/StardewBake-0.4.0-win-x64.zip.sha256) · [Test guide](docs/TESTING.md) · [Benchmark evidence](docs/VALIDATION.md)
+[**Download the test build**](releases/StardewBake-0.5.0-alpha.2-win-x64.zip) · [How to test](docs/TESTING.md) · [Report a result](https://github.com/MagicKagari/StardewBake/issues/new/choose)
 
-## Before you install
+> This is an early test build. Back up your saves before you try it.
 
-This beta targets **Stardew Valley 1.6.15 build 24356 and SMAPI 4.5.2** on 64-bit Windows. It checks the exact game, SMAPI and MonoGame assemblies because it uses private loading methods. A different build with the same version number may skip the optimization.
+## Requirements
 
-SMAPI is the only mod loader you need. Content Patcher and PyTK Lite are optional. No Python, SDK, separate launcher, image conversion or changes to other mods are needed to play.
+- 64-bit Windows and single-player. In multiplayer and split-screen the mod steps aside.
+- Stardew Valley **1.6.15 build 24356**. The game files of the Steam release match the tested build. GOG and Xbox app copies have not been checked.
+- SMAPI **4.4.0 or later**. 4.4.0 and 4.5.2 were tested.
 
-Use a separate test profile and a copy of your save. The mod does not isolate saves. A second game folder can still share the same Windows save directory.
+On an unsupported version the mod logs a warning and does nothing. The game then loads as it would without it.
 
-## Install in three steps
+## Install
 
-1. Close the game. Open [StardewBake-0.4.0-win-x64.zip](releases/StardewBake-0.4.0-win-x64.zip) from `releases/`.
-2. Copy the single `StardewBake` folder inside the ZIP into your test game's `Mods` folder. The manifest should be one folder below `Mods`. Keep the rest of the repository outside the game.
-3. Start the game through SMAPI as usual. Choose a save yourself.
+1. Close the game and copy `%APPDATA%\StardewValley\Saves` somewhere safe.
+2. Copy the `StardewBake` folder from the ZIP into the game's `Mods` folder. Coming from an earlier build? Delete its old `StardewBake` folder first and never keep two copies.
+3. Start the game through SMAPI. The log should contain `[StardewBake] PNG reuse active.`
 
-```text
-Mods/
-└── StardewBake/
-    ├── StardewBake.dll
-    ├── manifest.json
-    ├── config.json
-    └── LICENSE
-```
+## Turn on the disk cache
 
-Look for this line in the SMAPI log with the default settings.
+The memory cache is on by default. **The disk cache is experimental and off by default.** To turn it on, do one of these and restart the game:
 
-```text
-[StardewBake] PNG reuse active. CacheSizeMiB=64 EnableStartup=True
-```
+- In [Generic Mod Config Menu](https://www.nexusmods.com/stardewvalley/mods/5098), tick **Keep decoded images on disk**.
+- With the game closed, set `"BakeImages": true` in `Mods/StardewBake/config.json`.
 
-This confirms the hooks loaded. To check whether your pack benefits, enable `LogStats`, restart, then look for `PNG phase=world` and its `hits` count. A hit saves one decode. Actual time saved depends on the images and storage speed.
-
-## What changes during loading
-
-1. **First request.** For an eligible PNG in the active mods directory, StardewBake hashes the file and lets SMAPI decode it. It keeps a private copy of the raw pixels before the supported PyTK Lite postprocessor runs.
-2. **Repeat request.** StardewBake reads and hashes the file again. On a match, it returns a new raw image object with its own pixel array. Changed bytes trigger a fresh decode, even if the file size and timestamp stayed the same.
-3. **Normal editing.** Content Patcher still evaluates and applies its edits. The game and other mods keep control of GPU uploads and texture lifetimes.
-4. **Cleanup.** Startup, load preparation, world initialization and the first day’s initialization each have a separate cache. StardewBake drops the last cache at the end of `DayStarted`. It also clears on return to title or saving.
-
-The cache only handles main-thread raw PNG requests. Direct texture loads and background requests pass through. There is no disk cache. StardewBake can create its own missing `config.json` and writes diagnostics via SMAPI. It never rewrites other mods' images, DLLs or configuration, and it does not choose dialogue, save a game or exit the process.
-
-## Settings and removal
-
-Edit `Mods/StardewBake/config.json` while the game is closed. Restart after changing settings.
-
-| Setting | Default | Effect |
-| --- | --- | --- |
-| `Enabled` | `true` | Set to `false` to prevent all StardewBake hooks from installing. |
-| `EnableStartup` | `true` | Set to `false` to optimize save loading only. |
-| `CacheSizeMiB` | `64` | Retained pixel budget per active phase. Accepts integers from 1 to 256. Temporary copies and GPU memory are separate. |
-| `LogStats` | `false` | Set to `true` to show phase summaries at Info level. Otherwise they are logged at Trace level. |
-
-**Disable** by setting `Enabled` to `false` and restarting. The log should say `Disabled by config. No patches installed.`
-
-**Uninstall** by closing the game and moving `Mods/StardewBake` out of `Mods`. No migration or image restoration is needed.
-
-If you see `Skipped PNG reuse` or `PNG reuse disabled`, search the log for `StardewBake`. Check the build, cache size and competing decoder hooks. The mod falls back to SMAPI when it cannot reuse pixels safely. Original missing-file and invalid-image errors can still appear.
+The next launch builds the cache, so judge the speed from the launch after that. The cache lives in `Mods/StardewBake/cache` and can use about as much space as your mods' PNG files. It used 852 MiB in the test below. See [how the disk cache works](docs/BAKE.md).
 
 ## What we measured
 
-One Windows installation with **144 code mods and 629 content packs**, using the same copied save for each run. Values are medians of four launches per setting, run in a balanced order.
+One PC, one save, **144 code mods and 629 content packs**. Median of three launches per mode with 0.5.0-alpha.1:
 
-| Interval | StardewBake disabled | Enabled, default settings |
-| --- | ---: | ---: |
-| Launch to interactive title | 158.53 s | 142.88 s |
-| Save selection to `playingGameMode` | 135.23 s | 64.76 s |
-| `playingGameMode` to first responsive prompt | 44.56 s | 40.18 s |
-| **Launch to first responsive prompt** | **340.97 s** | **250.41 s** |
+| Mode | Launch to first story prompt |
+| --- | ---: |
+| StardewBake disabled | 273.7 s |
+| Memory cache (default) | 176.4 s |
+| Disk cache | 152.8 s |
 
-The default settings were faster in all four rounds, by 79 to 96 seconds. Raising `CacheSizeMiB` to 128 or 256 gave no measurable benefit on this pack. Each launch used a fresh game copy, which makes these absolute times longer than repeated launches of an existing installation. See the [validation notes](docs/VALIDATION.md).
+The launches that built the disk cache took 188 and 190 seconds. Smaller mod collections were not measured and may gain little or nothing. An [earlier test of 0.4.0](docs/VALIDATION.md) with freshly copied game files went from 340.97 to 250.41 seconds.
 
-The total includes the time spent listing and selecting a save. A story prompt blocked free movement, so the run ended there. The default settings reused **6,766 decodes** per launch. In a separate pixel check, all **74 sampled texture outputs** matched the reference. Packs with few repeated PNGs may see little benefit or a slowdown from hashing.
+## Settings
 
-## For testers and contributors
+Edit `Mods/StardewBake/config.json` while the game is closed, or use Generic Mod Config Menu for the switches. Changes apply after a restart.
 
-- [Test the beta](docs/TESTING.md) covers a safe smoke test, repeat loads, performance comparisons, pending compatibility work and a report template.
-- [Read the evidence](docs/VALIDATION.md) for measurement boundaries, raw timing markers, per-phase counters and pixel hashes.
-- [Build and test locally](docs/BUILDING.md) to produce your own ZIP from this checkout. The mod source lives in [src/StardewBake](src/StardewBake).
+| Setting | Default | Effect |
+| --- | --- | --- |
+| `Enabled` | `true` | `false` turns the whole mod off. |
+| `EnableStartup` | `true` | `false` speeds up save loading only. |
+| `BakeImages` | `false` | `true` keeps decoded images on disk and also speeds up nights. |
+| `RebuildBakedImagesAtNextLaunch` | `false` | `true` rebuilds the disk cache once. |
+| `CacheSizeMiB` | `64` | Memory cache limit per loading phase, 1 to 256. |
+| `LogStats` | `false` | `true` shows cache statistics in the SMAPI console. |
 
-The Git tag `v0.4.0-beta` preserves the original test snapshot. The ZIP on `main` adds the license to the same tested DLL, manifest and default settings.
+**Uninstall** by closing the game and deleting `Mods/StardewBake`. It never changes saves, other mods or their images.
+
+## Problems
+
+- **An image looks outdated.** Enter `stardewbake_rebuild` in the SMAPI console and restart, or delete the `cache` folder while the game is closed.
+- **The log says `Skipped PNG reuse`.** The game or SMAPI version is not supported. Please report which one you have.
+- **The log says `PNG reuse disabled`.** Another mod changes the same loading code, or something unexpected happened. Please report the lines that mention StardewBake.
+
+## For contributors
+
+- [Build and test from source](docs/BUILDING.md)
+- [Disk cache design and measurements](docs/BAKE.md)
+- [0.4.0 validation record](docs/VALIDATION.md) and [detailed test plan](docs/BENCHMARKING.md)
 
 ## License
 
-StardewBake is available under the [MIT License](LICENSE). Keep the copyright and license notice with copies of the software. The standalone ZIP includes the same notice.
-
-Stardew Valley, SMAPI and third-party mods remain subject to their respective licenses.
+[MIT](LICENSE). Stardew Valley, SMAPI and other mods remain subject to their own licenses. This is an unofficial fan project.

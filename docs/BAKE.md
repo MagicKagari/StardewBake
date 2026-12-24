@@ -1,6 +1,6 @@
 # Disk cache prototype (0.5.0-alpha.2)
 
-Off by default and not released. Set `BakeImages` to `true` in `config.json`, or use Generic Mod Config Menu, and restart.
+Off by default. Set `BakeImages` to `true` in `config.json`, or use Generic Mod Config Menu, and restart.
 
 The first launch decodes PNG files with SMAPI's own decoder and stores the pixels in this mod's `cache` folder.
 Later launches read them back. Only decoded source pixels are stored, never Content Patcher results, settings or saves.

@@ -1,8 +1,9 @@
-"""Offline checks for the frozen 0.4.0 beta. No game files, SMAPI or network required."""
+"""Offline checks for the tracked ZIPs and recorded evidence. No game files, SMAPI or network required."""
 import csv
 import hashlib
 import json
 from pathlib import Path
+import re
 import statistics
 import tempfile
 import unittest
@@ -47,7 +48,7 @@ class BetaPackage(unittest.TestCase):
         self.assertEqual(manifest["Version"], "0.5.0-alpha.2")
         self.assertEqual(project.findtext(".//Version"), manifest["Version"])
         self.assertEqual(manifest["MinimumApiVersion"], "4.4.0")
-        self.assertEqual(manifest["UniqueID"], "Local.StardewBake")
+        self.assertEqual(manifest["UniqueID"], "MagicKagari.StardewBake")
         self.assertEqual(manifest["EntryDll"], FILES[0])
         self.assertFalse(manifest.get("Dependencies"))
         self.assertEqual(json.loads((SRC / "config.json").read_bytes()),
@@ -77,6 +78,27 @@ class BetaPackage(unittest.TestCase):
             installed.rename(target)
             self.assertEqual(list(mods.iterdir()), [other])
             self.assertEqual(sentinel.read_bytes(), b'{"unchanged":true}')
+
+
+    def test_current_payload(self):
+        version = json.loads((SRC / "manifest.json").read_bytes())["Version"]
+        archive = ROOT / "releases" / f"StardewBake-{version}-win-x64.zip"
+        self.assertEqual(archive.with_suffix(".zip.sha256").read_text("ascii").split(),
+                         [hashlib.sha256(archive.read_bytes()).hexdigest(), archive.name])
+        texts = {"manifest.json": SRC, "config.json": SRC, "i18n/default.json": SRC, "i18n/zh.json": SRC, "LICENSE": ROOT}
+        with ZipFile(archive) as z:
+            self.assertIsNone(z.testzip())
+            self.assertCountEqual(z.namelist(), ["StardewBake/" + n for n in ("StardewBake.dll", *texts)])
+            for name, folder in texts.items():
+                self.assertEqual(z.read("StardewBake/" + name), (folder / name).read_bytes())
+        for readme in ("README.md", "README.zh-CN.md"):
+            self.assertIn(f"(releases/{archive.name})", (ROOT / readme).read_text(encoding="utf-8"))
+
+    def test_local_links(self):
+        for page in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")]:
+            for link in re.findall(r"\]\(([^)#]+)[^)]*\)", page.read_text(encoding="utf-8")):
+                if "://" not in link:
+                    self.assertTrue((page.parent / link).exists(), f"{page.name}: {link}")
 
 
 class RecordedEvidence(unittest.TestCase):

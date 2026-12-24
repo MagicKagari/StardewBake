@@ -1,17 +1,17 @@
 # Build and test from a clean checkout
 
-Players can use the [prebuilt ZIP](../releases/StardewBake-0.4.0-win-x64.zip). These steps are for contributors. Run commands from the repository root.
+Players can use the [prebuilt ZIP](../releases/StardewBake-0.5.0-alpha.2-win-x64.zip). These steps are for contributors. Run commands from the repository root.
 
-## Verify the beta without installing the game
+## Verify the test build without installing the game
 
 Use Python 3.10 or newer. The scripts use only the standard library.
 
 ```powershell
 python -B -m unittest discover -s tests -v
-Get-FileHash -Algorithm SHA256 .\releases\StardewBake-0.4.0-win-x64.zip
+Get-FileHash -Algorithm SHA256 .\releases\StardewBake-0.5.0-alpha.2-win-x64.zip
 ```
 
-The seven checks cover the ZIP contents, manifest, default settings, installation and removal in a temporary folder, the original and repeated timing calculations, pixel sequence digests and cache bounds. They validate recorded data. They do not launch the game or produce new measurements.
+The checks cover the contents of both tracked ZIPs, manifest, default settings, installation and removal in a temporary folder, the original and repeated timing calculations, pixel sequence digests and cache bounds. They validate recorded data. They do not launch the game or produce new measurements.
 
 ## Compile the mod
 
@@ -27,14 +27,14 @@ Replace the example with a local copy. The script resolves game, SMAPI, MonoGame
 | Output | Purpose |
 | --- | --- |
 | `artifacts/StardewBake/` | Ready-to-copy mod folder |
-| `artifacts/StardewBake-0.4.0-win-x64.zip` | Locally built distribution |
-| `artifacts/StardewBake-0.4.0-win-x64.zip.sha256` | Digest of that build |
+| `artifacts/StardewBake-0.5.0-alpha.2-win-x64.zip` | Locally built distribution |
+| `artifacts/StardewBake-0.5.0-alpha.2-win-x64.zip.sha256` | Digest of that build |
 | `artifacts/tests/` | Local test binaries and game references. Keep private. |
 
-The tracked ZIP in `releases/` stays unchanged. Compare builds with the commands below. Different SDK or compression versions can change bytes. Investigate a difference before using an artifact as a reproduction of this beta.
+The tracked ZIPs in `releases/` stay unchanged. Compare builds with the commands below. Different SDK or compression versions can change bytes. Investigate a difference before using an artifact as a reproduction of this test build.
 
 ```powershell
-Get-FileHash .\artifacts\StardewBake-0.4.0-win-x64.zip
+Get-FileHash .\artifacts\StardewBake-0.5.0-alpha.2-win-x64.zip
 Get-FileHash .\artifacts\StardewBake\StardewBake.dll
 ```
 
@@ -59,7 +59,7 @@ Each run checks the built DLL's metadata and exercises the same linked source ag
 
 The checks also edit copies of SMAPI in memory to confirm that an unrelated change is accepted and a changed decoder is not. They print the decoder's fingerprint. If a future SMAPI release changes it, review what changed in `LoadRawImageData` and `RawTextureData` and pass every check against that release before updating the known value in `DecoderCode.cs`.
 
-A full play session requires separate [in-game testing](TESTING.md). The original private game, saves, automatic selection tool, raw logs and profiling harness are excluded.
+A full play session requires separate [in-game testing](BENCHMARKING.md). The original private game, saves, automatic selection tool, raw logs and profiling harness are excluded.
 
 ## Source map
 
@@ -71,4 +71,4 @@ A full play session requires separate [in-game testing](TESTING.md). The origina
 | [PixelCache.cs](../src/StardewBake/PixelCache.cs) | Pixel ownership, byte budget, bounded frequency and recency eviction |
 | [package.py](../tools/package.py) | Version checks, packaging allowlist and checksum generation |
 | [Run.cs](../tests/Runtime/Run.cs) | Decoder and runtime regression tests |
-| [test_beta.py](../tests/test_beta.py) | Frozen beta ZIP and recorded evidence checks |
+| [test_beta.py](../tests/test_beta.py) | Tracked ZIP and recorded evidence checks |

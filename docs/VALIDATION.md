@@ -110,4 +110,4 @@ Separately, a synthetic farm without a blocking story scene completed two loads 
 | `Enabled=false` | 0 | No StardewBake Harmony patches or cache windows. |
 | Startup off, 1 MiB limit | 1 MiB | One hit and one eviction on each load. |
 
-The next tests should cover additional mod packs, low-reuse overhead, changed seasons, long play sessions and multiplayer fallback. See the [test plan](TESTING.md).
+The next tests should cover additional mod packs, low-reuse overhead, changed seasons, long play sessions and multiplayer fallback. See the [detailed test plan](BENCHMARKING.md).
