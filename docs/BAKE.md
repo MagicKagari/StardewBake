@@ -1,4 +1,4 @@
-# Disk cache prototype (0.5.0-alpha.1)
+# Disk cache prototype (0.5.0-alpha.2)
 
 Off by default and not released. Set `BakeImages` to `true` in `config.json`, or use Generic Mod Config Menu, and restart.
 
@@ -20,7 +20,22 @@ console, or delete the `cache` folder while the game is closed.
 If the cache cannot be opened or written, the session continues with the 0.4.0 memory cache.
 Baking stops when less than 2 GiB of disk space is free. SSE 4.2 is required.
 
+## Game and SMAPI versions
+
+The game and MonoGame builds must match exactly, as in 0.4.0: Stardew Valley 1.6.15 build 24356.
+
+Since 0.5.0-alpha.2, SMAPI is recognized by the compiled code of its PNG decoder instead of its build. This covers
+`LoadRawImageData` and the constructor and properties of its result. A SMAPI update that leaves them alone keeps working
+without a new release of this mod. Any difference in that code skips the optimization, logs a warning and leaves loading
+to SMAPI. The first launch after a SMAPI update still starts the disk cache over.
+
+The compiled decoder is identical in SMAPI 4.4.0 and 4.5.2, which were both tested. 4.4.0 is the oldest version allowed.
+The source of the decoder is also unchanged in 4.5.0 and 4.5.1, but those builds were not tested.
+
 ## Measurements
+
+These were taken with 0.5.0-alpha.1.
+
 
 One PC, 144 code mods and 629 content packs, one save. Three launches per mode in a balanced order, using the same
 game copy with its files already opened once. Seconds, median (range). Raw data: [bake-timings.csv](evidence/bake-timings.csv).

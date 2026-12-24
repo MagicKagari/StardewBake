@@ -68,15 +68,15 @@ internal static class PngReuse
     }
 
     internal static bool Supported() => OperatingSystem.IsWindows() && Environment.Is64BitProcess
-        && typeof(IMod).Module.ModuleVersionId == new Guid("07a5e7ba-5adb-4f2a-b922-d8b3ece36591")
         && typeof(Game1).Module.ModuleVersionId == new Guid("aa1f513a-94f0-4ef6-a35f-2d5b4a3721bf")
-        && typeof(Color).Module.ModuleVersionId == new Guid("af03ff27-8004-4ec3-9394-92bbc1e4274f");
+        && typeof(Color).Module.ModuleVersionId == new Guid("af03ff27-8004-4ec3-9394-92bbc1e4274f")
+        && DecoderCode.Recognized(typeof(IMod).Assembly);
 
     internal static void Install(Harmony harmony, string mods, ModConfig config,
         Func<bool> multiplayer, Action<string, LogLevel> write)
     {
         if (!Supported() || !config.Valid || !config.Enabled)
-            throw new InvalidOperationException("Unsupported game build or disabled configuration.");
+            throw new InvalidOperationException("Unsupported game or SMAPI build, or disabled configuration.");
         owner = harmony.Id;
         thread = Environment.CurrentManagedThreadId;
         log = write;
@@ -85,10 +85,8 @@ internal static class PngReuse
         root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(mods)) + Path.DirectorySeparatorChar;
         capacity = config.CacheSizeMiB * 1024 * 1024;
         var smapi = typeof(IMod).Assembly;
-        raw = AccessTools.DeclaredMethod(smapi.GetType("StardewModdingAPI.Framework.ContentManagers.ModContentManager", true),
-            "LoadRawImageData", new[] { typeof(FileInfo), typeof(bool) });
-        ctor = AccessTools.Constructor(smapi.GetType("StardewModdingAPI.Framework.Content.RawTextureData", true),
-            new[] { typeof(int), typeof(int), typeof(Color[]) });
+        raw = DecoderCode.Raw(smapi);
+        ctor = DecoderCode.Result(smapi);
         var mode = AccessTools.DeclaredMethod(typeof(Game1), "set_gameMode", new[] { typeof(byte) });
         var world = AccessTools.DeclaredMethod(typeof(Game1), "loadForNewGame", new[] { typeof(bool) });
         if (ctor == null || raw?.ReturnType != typeof(IRawTextureData) || raw.IsStatic ||

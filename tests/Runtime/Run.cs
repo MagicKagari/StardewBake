@@ -8,6 +8,7 @@ using SkiaSharp;
 using StardewBake;
 using StardewModdingAPI;
 using C = StardewBake.PngReuse;
+using Cecil = Mono.Cecil;
 
 if (args.Length is < 1 or > 2)
     throw new ArgumentException("Expected the release DLL and an optional PyTK Lite DLL.");
@@ -70,7 +71,48 @@ var log = new List<string>();
 var config = new ModConfig();
 Require(config.Valid && config.Enabled && config.CacheSizeMiB==64 && config.EnableStartup && !config.LogStats
     && !new ModConfig{CacheSizeMiB=0}.Valid && !new ModConfig{CacheSizeMiB=257}.Valid,"config defaults and bounds");
+var smapi=typeof(IMod).Assembly;
+Console.WriteLine($"SMAPI {smapi.GetName().Version} decoder {DecoderCode.Fingerprint(smapi)}");
 Require(C.Supported(),"game and SMAPI binaries recognized");
+
+// Edited copies of SMAPI stand in for future releases.
+Assembly Edited(string name, Action<Cecil.TypeDefinition,Cecil.TypeDefinition> edit)
+{
+    using var module=Cecil.ModuleDefinition.ReadModule(smapi.Location);
+    module.Mvid=Guid.NewGuid();
+    module.Assembly.Name.Version=new Version(4,99,0,0);
+    edit(module.GetType(method.DeclaringType.FullName),module.GetType(reference.GetType().FullName));
+    using var bytes=new MemoryStream();
+    module.Write(bytes);
+    bytes.Position=0;
+    return new System.Runtime.Loader.AssemblyLoadContext(name).LoadFromStream(bytes);
+}
+Cecil.Cil.Instruction Code(Cecil.TypeDefinition type,string member,Func<Cecil.Cil.Instruction,bool> match) =>
+    type.Methods.Single(m=>m.Name==member && (member!=".ctor" || m.Parameters.Count==3)).Body.Instructions.First(match);
+Require(DecoderCode.Recognized(Edited("same",(loader,_)=>{
+    // Unrelated changes move the metadata tokens.
+    loader.Module.Types.Insert(1,new Cecil.TypeDefinition("Added","Type",Cecil.TypeAttributes.Class,loader.Module.TypeSystem.Object));
+    loader.Methods.Insert(0,new Cecil.MethodDefinition("Added",Cecil.MethodAttributes.Abstract|Cecil.MethodAttributes.Virtual,loader.Module.TypeSystem.Void));
+    loader.Methods[0].IsAbstract=false; loader.Methods[0].Body.GetILProcessor().Emit(Cecil.Cil.OpCodes.Ret);
+})),"decoder: new SMAPI build with the same decoder is recognized");
+void Unknown(string what,Action<Cecil.TypeDefinition,Cecil.TypeDefinition> edit) =>
+    Require(!DecoderCode.Recognized(Edited(what,edit)),"decoder: "+what+" is not recognized");
+Unknown("changed constant",(loader,_)=>Code(loader,"LoadRawImageData",i=>i.OpCode==Cecil.Cil.OpCodes.Ldc_I4_1).OpCode=Cecil.Cil.OpCodes.Ldc_I4_2);
+Unknown("changed call",(loader,_)=>{
+    var red=Code(loader,"LoadRawImageData",i=>i.Operand is Cecil.MethodReference{Name:"get_Red"});
+    red.Operand=Code(loader,"LoadRawImageData",i=>i.Operand is Cecil.MethodReference{Name:"get_Blue"}).Operand;
+});
+Unknown("changed jump",(loader,_)=>{
+    var jump=Code(loader,"LoadRawImageData",i=>i.OpCode==Cecil.Cil.OpCodes.Blt_S);
+    jump.Operand=((Cecil.Cil.Instruction)jump.Operand).Next;
+});
+Unknown("changed result constructor",(_,result)=>Code(result,".ctor",i=>i.OpCode==Cecil.Cil.OpCodes.Ldarg_1).OpCode=Cecil.Cil.OpCodes.Ldarg_2);
+Unknown("changed result property",(_,result)=>{
+    var width=Code(result,"get_Width",i=>i.OpCode==Cecil.Cil.OpCodes.Ldfld);
+    width.Operand=Code(result,"get_Height",i=>i.OpCode==Cecil.Cil.OpCodes.Ldfld).Operand;
+});
+Unknown("renamed decoder",(loader,_)=>loader.Methods.Single(m=>m.Name=="LoadRawImageData").Name="LoadImage");
+Unknown("renamed result type",(_,result)=>result.Name="RawTexture");
 C.Install(new Harmony("testing.png"),mods,config,()=>multiplayer,(m,l)=>log.Add(m));
 Require(C.Current?.Name=="startup",pyPath == null ? "startup with base SMAPI" : "startup with real PyTK Lite postfix");
 var a=Read();

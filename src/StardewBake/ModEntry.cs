@@ -47,9 +47,14 @@ public sealed class ModEntry : Mod
                 Monitor.Log("Disabled by config. No patches installed.", LogLevel.Info);
                 return;
             }
-            if (!config.Valid || !PngReuse.Supported())
+            if (!config.Valid)
             {
-                Monitor.Log("Skipped PNG reuse. Check the game build and CacheSizeMiB (1 to 256).", LogLevel.Warn);
+                Monitor.Log("Skipped PNG reuse. CacheSizeMiB must be 1 to 256.", LogLevel.Warn);
+                return;
+            }
+            if (!PngReuse.Supported())
+            {
+                Monitor.Log("Skipped PNG reuse. This game or SMAPI version is not supported yet. The game runs normally without it.", LogLevel.Warn);
                 return;
             }
 

@@ -1,9 +1,9 @@
 {
   "Name": "StardewBake",
   "Author": "StardewBake",
-  "Version": "0.5.0-alpha.1",
+  "Version": "0.5.0-alpha.2",
   "Description": "Reuses decoded PNG pixels during startup and save loading, with an optional disk cache. Local test build.",
   "UniqueID": "Local.StardewBake",
   "EntryDll": "StardewBake.dll",
-  "MinimumApiVersion": "4.5.2"
+  "MinimumApiVersion": "4.4.0"
 }

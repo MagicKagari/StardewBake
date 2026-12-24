@@ -44,9 +44,9 @@ class BetaPackage(unittest.TestCase):
     def test_manifest_and_defaults(self):
         manifest = json.loads((SRC / "manifest.json").read_bytes())
         project = ET.parse(SRC / "StardewBake.csproj")
-        self.assertEqual(manifest["Version"], "0.5.0-alpha.1")
+        self.assertEqual(manifest["Version"], "0.5.0-alpha.2")
         self.assertEqual(project.findtext(".//Version"), manifest["Version"])
-        self.assertEqual(manifest["MinimumApiVersion"], "4.5.2")
+        self.assertEqual(manifest["MinimumApiVersion"], "4.4.0")
         self.assertEqual(manifest["UniqueID"], "Local.StardewBake")
         self.assertEqual(manifest["EntryDll"], FILES[0])
         self.assertFalse(manifest.get("Dependencies"))

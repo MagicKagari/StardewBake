@@ -15,7 +15,7 @@ The seven checks cover the ZIP contents, manifest, default settings, installatio
 
 ## Compile the mod
 
-Use Windows x64, PowerShell, Python 3.10+, a .NET SDK with the .NET 6 targeting packs and an isolated game folder containing SMAPI 4.5.2. The project targets `net6.0`. The reference build used SDK 10.0.100 with .NET 6.0.36 targeting packs and Python 3.14.5. No NuGet packages or third-party DLLs are distributed with the source. The wrapper uses a local package source.
+Use Windows x64, PowerShell, Python 3.10+, a .NET SDK with the .NET 6 targeting packs and an isolated game folder containing SMAPI 4.4.0 or later. The project targets `net6.0`. The reference build used SDK 10.0.100 with .NET 6.0.36 targeting packs and Python 3.14.5. No NuGet packages or third-party DLLs are distributed with the source. The wrapper uses a local package source.
 
 ```powershell
 $game = 'D:\Fixture\Stardew Valley'
@@ -57,6 +57,8 @@ if (-not $py) { throw 'PyTK Lite is missing from this fixture.' }
 
 Each run checks the built DLL's metadata and exercises the same linked source against SMAPI's decoder. It generates synthetic PNGs under `artifacts/`, verifies isolated arrays, transparent pixels, same-size replacements, missing and corrupt files, cache eviction, lifecycle cleanup and incompatible Harmony hooks. It does not select a farm or start a game process.
 
+The checks also edit copies of SMAPI in memory to confirm that an unrelated change is accepted and a changed decoder is not. They print the decoder's fingerprint. If a future SMAPI release changes it, review what changed in `LoadRawImageData` and `RawTextureData` and pass every check against that release before updating the known value in `DecoderCode.cs`.
+
 A full play session requires separate [in-game testing](TESTING.md). The original private game, saves, automatic selection tool, raw logs and profiling harness are excluded.
 
 ## Source map
@@ -65,6 +67,7 @@ A full play session requires separate [in-game testing](TESTING.md). The origina
 | --- | --- |
 | [ModEntry.cs](../src/StardewBake/ModEntry.cs) | SMAPI entry point, settings, title detection and cleanup events |
 | [PngReuse.cs](../src/StardewBake/PngReuse.cs) | Assembly checks, Harmony hooks, load phases, source verification and fallback |
+| [DecoderCode.cs](../src/StardewBake/DecoderCode.cs) | Recognizes SMAPI's decoder by its compiled code |
 | [PixelCache.cs](../src/StardewBake/PixelCache.cs) | Pixel ownership, byte budget, bounded frequency and recency eviction |
 | [package.py](../tools/package.py) | Version checks, packaging allowlist and checksum generation |
 | [Run.cs](../tests/Runtime/Run.cs) | Decoder and runtime regression tests |
