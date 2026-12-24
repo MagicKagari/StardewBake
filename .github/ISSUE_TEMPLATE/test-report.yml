@@ -7,6 +7,7 @@ body:
     attributes:
       label: Result / 结果
       options:
+        - Please choose / 请选择
         - Faster, no problems / 变快了，没有问题
         - No difference, no problems / 没感觉到区别，没有问题
         - Slower / 变慢了
@@ -21,6 +22,7 @@ body:
     attributes:
       label: Game version from / 游戏来源
       options:
+        - Please choose / 请选择
         - Steam
         - GOG
         - Xbox app / Microsoft Store
@@ -47,6 +49,7 @@ body:
     attributes:
       label: Disk cache (BakeImages) / 硬盘缓存
       options:
+        - Please choose / 请选择
         - "On / 已打开"
         - "Off / 没打开"
         - Not sure / 不确定
