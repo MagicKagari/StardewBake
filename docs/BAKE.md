@@ -47,5 +47,16 @@ Not measured: a first launch after a reboot, when nothing is in the Windows file
 
 ## Season changes
 
-The cache is inactive during play, so it does not speed these up yet. With the mod disabled, the four season updates took
-9.4 to 23.9 seconds each, of which PNG decoding was 6.2 to 20.7 seconds. This was a forced update, not a real night.
+The cache is inactive during play, so it does not speed these up yet. A private test mod opened it during a forced season
+update with the same mods. Seconds per update, one launch per column except the first, which is the mean of two:
+
+| Season | Cache inactive | Cache open | Every PNG baked first (same launch) | Every PNG baked first (next launch) |
+|---|---:|---:|---:|---:|
+| Summer | 19.5 | 4.6 | 4.0 | 4.9 |
+| Fall | 21.6 | 5.6 | 4.3 | 4.5 |
+| Winter | 9.7 | 5.0 | 4.0 | 3.8 |
+| Spring | 14.1 | 4.4 | 5.7 | 4.1 |
+
+All 233 compared textures were identical in every launch. With the cache open, 268 of 4,109 requests still needed decoding.
+Baking all 23,145 PNG files first took 26 seconds, grew the cache from 852 to 1,475 MiB, and saved little more, so it is not
+planned. This was not a real night: sleeping, saving and other mods' overnight work were not measured.
