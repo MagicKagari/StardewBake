@@ -2,5 +2,7 @@
   "Enabled": true,
   "EnableStartup": true,
   "CacheSizeMiB": 64,
-  "LogStats": false
+  "LogStats": false,
+  "BakeImages": false,
+  "RebuildBakedImagesAtNextLaunch": false
 }

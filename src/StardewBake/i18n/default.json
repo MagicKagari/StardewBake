@@ -1,0 +1,13 @@
+{
+  "restart": "Changes take effect after restarting the game.",
+  "enabled.name": "Enable StardewBake",
+  "enabled.tooltip": "Turn off to load every image through SMAPI's original decoder.",
+  "startup.name": "Speed up startup",
+  "startup.tooltip": "Turn off to speed up save loading only.",
+  "bake.name": "Keep decoded images on disk (experimental)",
+  "bake.tooltip": "The first launch prepares a cache in this mod's folder. Later launches read it instead of decoding PNG files again. It can use about as much space as your mods' PNG files. Changed images are prepared again automatically.",
+  "rebuild.name": "Rebuild the image cache at next launch",
+  "rebuild.tooltip": "Use this if a mod's image looks outdated. It switches itself off afterwards. You can also delete the 'cache' folder while the game is closed.",
+  "command.help": "Rebuilds StardewBake's image cache the next time the game starts.",
+  "command.done": "The image cache will be rebuilt at the next launch."
+}

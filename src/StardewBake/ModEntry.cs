@@ -12,12 +12,15 @@ internal sealed class ModConfig
     public bool EnableStartup { get; set; } = true;
     public int CacheSizeMiB { get; set; } = 64;
     public bool LogStats { get; set; }
+    public bool BakeImages { get; set; }
+    public bool RebuildBakedImagesAtNextLaunch { get; set; }
     internal bool Valid => CacheSizeMiB is >= 1 and <= 256;
 }
 
 public sealed class ModEntry : Mod
 {
     private Func<TitleMenu, bool> titleReady;
+    private ModConfig config;
 
     public override void Entry(IModHelper helper)
     {
@@ -25,7 +28,7 @@ public sealed class ModEntry : Mod
         try
         {
             // Don't rewrite existing configuration on every launch or overwrite invalid input.
-            var config = helper.Data.ReadJsonFile<ModConfig>("config.json");
+            config = helper.Data.ReadJsonFile<ModConfig>("config.json");
             if (config == null)
             {
                 if (File.Exists(Path.Combine(helper.DirectoryPath, "config.json")))
@@ -33,6 +36,12 @@ public sealed class ModEntry : Mod
                 config = new ModConfig();
                 helper.WriteConfig(config);
             }
+            helper.ConsoleCommands.Add("stardewbake_rebuild", helper.Translation.Get("command.help"), (_, _) => {
+                config.RebuildBakedImagesAtNextLaunch = true;
+                Helper.WriteConfig(config);
+                Monitor.Log(Helper.Translation.Get("command.done"), LogLevel.Info);
+            });
+            helper.Events.GameLoop.GameLaunched += (_, _) => AddMenu();
             if (!config.Enabled)
             {
                 Monitor.Log("Disabled by config. No patches installed.", LogLevel.Info);
@@ -51,6 +60,9 @@ public sealed class ModEntry : Mod
                 () => Context.IsSplitScreen || Game1.multiplayerMode != Game1.singlePlayer,
                 (message, level) => Monitor.Log(message, level));
 
+            if (config.BakeImages)
+                OpenStore();
+
             if (config.EnableStartup)
             {
                 titleReady = AccessTools.DeclaredMethod(typeof(TitleMenu), "ShouldAllowInteraction", Type.EmptyTypes)
@@ -61,15 +73,59 @@ public sealed class ModEntry : Mod
             helper.Events.GameLoop.Saving += (_, _) => PngReuse.Reset();
             helper.Events.GameLoop.ReturnedToTitle += (_, _) => PngReuse.Reset();
             helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) => PngReuse.CheckTimeout();
-            Monitor.Log($"PNG reuse active. CacheSizeMiB={config.CacheSizeMiB} EnableStartup={config.EnableStartup}", LogLevel.Info);
+            Monitor.Log($"PNG reuse active. CacheSizeMiB={config.CacheSizeMiB} EnableStartup={config.EnableStartup}"
+                + (config.BakeImages ? $" BakedImages={PngReuse.Store?.Count.ToString() ?? "unavailable"}" : ""), LogLevel.Info);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             PngReuse.Disable("Initialization failed.");
+            PngReuse.CloseStore();
             try { harmony?.UnpatchAll(ModManifest.UniqueID); }
             catch (Exception cleanup) { Monitor.Log("Inactive hook cleanup failed: " + cleanup.GetType().Name, LogLevel.Warn); }
             Monitor.Log($"Skipped PNG reuse ({ex.GetType().Name}). Using SMAPI's decoder.", LogLevel.Warn);
             Monitor.Log(ex.ToString(), LogLevel.Trace);
+        }
+    }
+
+    private void OpenStore()
+    {
+        try
+        {
+            PngReuse.UseStore(Path.Combine(Helper.DirectoryPath, "cache"), config.RebuildBakedImagesAtNextLaunch);
+            if (config.RebuildBakedImagesAtNextLaunch)
+            {
+                config.RebuildBakedImagesAtNextLaunch = false;
+                Helper.WriteConfig(config);
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            PngReuse.CloseStore();
+            Monitor.Log($"Baked images are unavailable ({ex.GetType().Name}). Using the memory cache.", LogLevel.Warn);
+            Monitor.Log(ex.ToString(), LogLevel.Trace);
+        }
+    }
+
+    // Optional settings page. Everything here applies at the next launch.
+    private void AddMenu()
+    {
+        try
+        {
+            var menu = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            if (menu == null)
+                return;
+            menu.Register(ModManifest, () => config = new ModConfig(), () => Helper.WriteConfig(config));
+            menu.AddParagraph(ModManifest, () => Helper.Translation.Get("restart"));
+            void Toggle(string key, Func<bool> get, Action<bool> set) => menu.AddBoolOption(ModManifest, get, set,
+                () => Helper.Translation.Get(key + ".name"), () => Helper.Translation.Get(key + ".tooltip"));
+            Toggle("enabled", () => config.Enabled, v => config.Enabled = v);
+            Toggle("startup", () => config.EnableStartup, v => config.EnableStartup = v);
+            Toggle("bake", () => config.BakeImages, v => config.BakeImages = v);
+            Toggle("rebuild", () => config.RebuildBakedImagesAtNextLaunch, v => config.RebuildBakedImagesAtNextLaunch = v);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Monitor.Log("Settings menu unavailable: " + ex.GetType().Name, LogLevel.Trace);
         }
     }
 

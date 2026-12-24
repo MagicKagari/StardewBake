@@ -14,6 +14,10 @@ RELEASE = ROOT / "releases" / "StardewBake-0.4.0-win-x64.zip"
 SRC = ROOT / "src" / "StardewBake"
 FILES = ["StardewBake.dll", "manifest.json", "config.json", "LICENSE"]
 ZIP_SHA = "291188c205a4b64747302f503a86892086f53c7192d0eb11dae0a412541ef572"
+FROZEN = {
+    "manifest.json": "0523d36cce6a0bd2dbe293fd906a3c1f206740c7fefe58fe379118efed9832ba",
+    "config.json": "9d14494e31cb5528d23ae5e5e6eab850134fadd4908d1f252dc3d4c4b73d5748",
+}
 DLL_SHA = "f5eda84a3a2a36a4d7b4e395f1d13da3f2f5ee80c8c1c442600705f6237d3aec"
 
 
@@ -32,7 +36,7 @@ class BetaPackage(unittest.TestCase):
             self.assertCountEqual(z.namelist(), ["StardewBake/" + name for name in FILES])
             self.assertEqual(hashlib.sha256(z.read("StardewBake/StardewBake.dll")).hexdigest(), DLL_SHA)
             for name in ("manifest.json", "config.json"):
-                self.assertEqual(z.read("StardewBake/" + name), (SRC / name).read_bytes())
+                self.assertEqual(hashlib.sha256(z.read("StardewBake/" + name)).hexdigest(), FROZEN[name])
             notice = (ROOT / "LICENSE").read_bytes()
             self.assertTrue(notice.startswith(b"MIT License\n\nCopyright (c) 2026 StardewBake contributors\n"))
             self.assertEqual(z.read("StardewBake/LICENSE"), notice)
@@ -40,14 +44,17 @@ class BetaPackage(unittest.TestCase):
     def test_manifest_and_defaults(self):
         manifest = json.loads((SRC / "manifest.json").read_bytes())
         project = ET.parse(SRC / "StardewBake.csproj")
-        self.assertEqual(manifest["Version"], "0.4.0")
+        self.assertEqual(manifest["Version"], "0.5.0-alpha.1")
         self.assertEqual(project.findtext(".//Version"), manifest["Version"])
         self.assertEqual(manifest["MinimumApiVersion"], "4.5.2")
         self.assertEqual(manifest["UniqueID"], "Local.StardewBake")
         self.assertEqual(manifest["EntryDll"], FILES[0])
         self.assertFalse(manifest.get("Dependencies"))
         self.assertEqual(json.loads((SRC / "config.json").read_bytes()),
-                         dict(Enabled=True, EnableStartup=True, CacheSizeMiB=64, LogStats=False))
+                         dict(Enabled=True, EnableStartup=True, CacheSizeMiB=64, LogStats=False,
+                              BakeImages=False, RebuildBakedImagesAtNextLaunch=False))
+        texts = [json.loads((SRC / "i18n" / f"{n}.json").read_text(encoding="utf-8")) for n in ("default", "zh")]
+        self.assertEqual(*map(set, texts))
 
     def test_install_and_remove(self):
         with tempfile.TemporaryDirectory(prefix="StardewBake-check-") as temp:

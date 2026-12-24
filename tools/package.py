@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src" / "StardewBake"
 OUTPUT = ROOT / "artifacts"
-FILES = ("StardewBake.dll", "manifest.json", "config.json")
+FILES = ("StardewBake.dll", "manifest.json", "config.json", "i18n/default.json", "i18n/zh.json")
 
 
 def package():
@@ -25,12 +25,14 @@ def package():
     json.loads(payload["config.json"])
     staging = OUTPUT / "StardewBake"
     staging.mkdir(parents=True, exist_ok=True)
-    if staging.resolve() != staging or any(p.name not in payload or p.is_symlink()
-                                           or not p.is_file() for p in staging.iterdir()):
+    if staging.resolve() != staging or any(
+            p.is_symlink() or (p.is_file() and p.relative_to(staging).as_posix() not in payload)
+            for p in staging.rglob("*")):
         raise ValueError("Unexpected staging directory or leftover files")
     archive = OUTPUT / f"StardewBake-{version}-win-x64.zip"
     with ZipFile(archive, "w") as z:
         for name, data in payload.items():
+            (staging / name).parent.mkdir(exist_ok=True)
             (staging / name).write_bytes(data)
             entry = ZipInfo("StardewBake/" + name, (2026, 1, 1, 0, 0, 0))
             z.writestr(entry, data, compress_type=ZIP_DEFLATED)

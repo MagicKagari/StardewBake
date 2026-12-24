@@ -22,7 +22,7 @@ internal sealed class PixelCache
     private readonly int limit;
     internal readonly string Name;
     internal readonly long Started = Environment.TickCount64;
-    internal int Bytes, Peak, Requests, Hits, Misses, Changes, Evictions, Skipped;
+    internal int Bytes, Peak, Requests, Hits, Misses, Changes, Evictions, Skipped, Baked;
 
     internal PixelCache(string name, int capacityBytes)
     {

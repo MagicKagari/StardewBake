@@ -19,6 +19,10 @@ internal static class PngReuse
     private static LogLevel statsLevel;
     private static Func<bool> inMultiplayer;
     private static PixelCache window;
+    private static BakeStore store;
+    internal static BakeStore Store => store;
+    private static IReadOnlyDictionary<MethodBase, byte[]> patchState;
+    private static byte[] approvedState;
     internal static PixelCache Current => window;
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
     private static bool OnThread => Environment.CurrentManagedThreadId == thread;
@@ -28,6 +32,7 @@ internal static class PngReuse
         public PixelCache Scope;
         public PixelCache.Item Item;
         public FileStream File;
+        public FileInfo Source; // set when a new decode should be baked
         public bool Hit;
     }
 
@@ -42,6 +47,24 @@ internal static class PngReuse
         var p = Harmony.GetPatchInfo(raw);
         return p != null && (p.Prefixes.Concat(p.Transpilers).Concat(p.Finalizers).Any(v => v.owner != owner)
             || p.Postfixes.Any(v => v.owner != owner && !Known(v)));
+    }
+
+    // Harmony replaces this array whenever a method's patches change, so an unchanged reference needs no recheck.
+    private static bool HooksChanged()
+    {
+        if (patchState == null)
+            return UnsafeHooks();
+        byte[] state;
+        lock (patchState) // the same lock Harmony takes
+            patchState.TryGetValue(raw, out state);
+        if (state == null)
+            return UnsafeHooks();
+        if (ReferenceEquals(state, approvedState))
+            return false;
+        if (UnsafeHooks())
+            return true;
+        approvedState = state;
+        return false;
     }
 
     internal static bool Supported() => OperatingSystem.IsWindows() && Environment.Is64BitProcess
@@ -81,9 +104,34 @@ internal static class PngReuse
         harmony.Patch(mode, postfix: Hook(nameof(ModeChanged)));
         harmony.Patch(world, prefix: Hook(nameof(BeginWorld)), finalizer: Hook(nameof(EndWorld)));
         harmony.Patch(raw, prefix: Hook(nameof(Read)), postfix: first, finalizer: Hook(nameof(Cleanup)));
+        approvedState = null;
+        patchState = AccessTools.Field(typeof(Harmony).Assembly.GetType("HarmonyLib.HarmonySharedState"), "state")
+            ?.GetValue(null) as Dictionary<MethodBase, byte[]>;
         enabled = true;
         if (config.EnableStartup)
             Start("startup");
+    }
+
+    // Optional. Any storage failure returns to the in-memory cache for the rest of the session.
+    internal static void UseStore(string folder, bool rebuild)
+    {
+        CloseStore();
+        string environment = string.Join("|", typeof(IMod).Module.ModuleVersionId, typeof(Color).Module.ModuleVersionId,
+            raw.DeclaringType.Assembly.GetReferencedAssemblies().First(a => a.Name == "SkiaSharp").Version);
+        store = BakeStore.Open(folder, root, environment, rebuild);
+    }
+
+    internal static void CloseStore()
+    {
+        store?.Dispose();
+        store = null;
+    }
+
+    private static void StoreFailed(Exception ex)
+    {
+        CloseStore();
+        log($"Baked images are off for this session ({ex.GetType().Name}). Using the memory cache.", LogLevel.Warn);
+        log(ex.ToString(), LogLevel.Trace);
     }
 
     internal static void Disable(string reason)
@@ -102,8 +150,18 @@ internal static class PngReuse
         window = null;
         int keys = w.Seen.Count;
         w.Clear();
+        string baked = "";
+        if (store != null)
+        {
+            try
+            {
+                store.Flush();
+                baked = $" baked={w.Baked} bakedFiles={store.Count} bakedBytes={store.Bytes} damaged={store.Damaged}";
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { StoreFailed(ex); }
+        }
         log($"PNG phase={w.Name} paths={keys} requests={w.Requests} hits={w.Hits} misses={w.Misses} "
-            + $"changes={w.Changes} evictions={w.Evictions} skipped={w.Skipped} peakBytes={w.Peak}", statsLevel);
+            + $"changes={w.Changes} evictions={w.Evictions} skipped={w.Skipped} peakBytes={w.Peak}{baked}", statsLevel);
     }
 
     internal static void Reset()
@@ -178,7 +236,7 @@ internal static class PngReuse
     private static bool Read(FileInfo __0, bool __1, ref IRawTextureData __result, out Pending __state)
     {
         __state = null;
-        if (!enabled || !__1 || !OnThread || window is not { } w)
+        if (!enabled || !OnThread || window is not { } w || (!__1 && store == null))
             return true;
         try
         {
@@ -191,6 +249,26 @@ internal static class PngReuse
                 Reset();
                 return true;
             }
+            if (store != null && !store.Skips(path))
+            {
+                if (HooksChanged())
+                {
+                    Disable("Another mod changed the decoder.");
+                    return true;
+                }
+                try { return ReadBaked(w, path, ref __result, ref __state); }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    // Includes missing files. The original decoder still reports those errors.
+                    Release(__state);
+                    __state = null;
+                    if (!File.Exists(path))
+                        return true;
+                    StoreFailed(ex);
+                }
+            }
+            if (!__1)
+                return true;
             if (!w.Seen.TryGetValue(path, out var item))
             {
                 if (w.Seen.Count >= PixelCache.MaxKeys)
@@ -207,7 +285,7 @@ internal static class PngReuse
                 w.Skipped++;
                 return true;
             }
-            if (UnsafeHooks())
+            if (HooksChanged())
             {
                 Disable("Another mod changed the decoder.");
                 return true;
@@ -255,13 +333,39 @@ internal static class PngReuse
         }
     }
 
+    private static bool ReadBaked(PixelCache w, string path, ref IRawTextureData result, ref Pending state)
+    {
+        w.Requests++;
+        if (store.TryRead(path, out int width, out int height, out var pixels))
+        {
+            result = (IRawTextureData)ctor.Invoke(new object[] { width, height, pixels });
+            state = new Pending { Scope = w, Hit = true };
+            w.Hits++;
+            return false;
+        }
+        // Hold a read lease so that the recorded size and date describe exactly what gets decoded.
+        var p = state = new Pending { Scope = w };
+        p.File = File.OpenRead(path);
+        Span<byte> signature = stackalloc byte[8];
+        if (p.File.Read(signature) != 8 || !signature.SequenceEqual(Signature))
+        {
+            store.Skip(path);
+            w.Skipped++;
+            Release(p);
+            return true;
+        }
+        p.Source = new FileInfo(path);
+        w.Misses++;
+        return true;
+    }
+
     // Capture a copy before PyTK Lite gets the original. Never share caller-owned buffers.
     private static void Completed(Pending __state, IRawTextureData __result)
     {
         if (__state is not { } p)
             return;
         Release(p);
-        if (p.Scope != window || p.Hit || p.Item.Excluded)
+        if (p.Scope != window || p.Hit || (p.Item?.Excluded ?? p.Source == null))
             return;
         try
         {
@@ -269,6 +373,18 @@ internal static class PngReuse
                 || __result.Height <= 0 || __result.Data.Length != (long)__result.Width * __result.Height)
             {
                 Disable("Unexpected raw image layout.");
+                return;
+            }
+            if (p.Source != null)
+            {
+                if (store == null)
+                    return;
+                try
+                {
+                    if (store.Add(p.Source.FullName, p.Source, __result.Width, __result.Height, __result.Data))
+                        window.Baked++;
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException) { StoreFailed(ex); }
                 return;
             }
             p.Item.Width = __result.Width;
