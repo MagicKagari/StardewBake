@@ -1,6 +1,6 @@
 # Build and test from a clean checkout
 
-Players can use the [prebuilt ZIP](../releases/StardewBake-0.5.0-alpha.2-win-x64.zip). These steps are for contributors. Run commands from the repository root.
+Players can use the [prebuilt ZIP](https://github.com/MagicKagari/StardewBake/releases/tag/v0.5.0-alpha.2). These steps are for contributors. Run commands from the repository root.
 
 ## Verify the test build without installing the game
 

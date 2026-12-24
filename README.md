@@ -4,7 +4,7 @@
 
 StardewBake shortens startup and save loading for Stardew Valley with large mod collections. Mods ask SMAPI to decode the same PNG files again and again. StardewBake keeps the decoded pixels and hands out copies, first in memory and optionally on disk, so that later launches skip most of the decoding.
 
-[**Download the test build**](releases/StardewBake-0.5.0-alpha.2-win-x64.zip) · [How to test](docs/TESTING.md) · [Report a result](https://github.com/MagicKagari/StardewBake/issues/new/choose)
+[**Download the test build**](https://github.com/MagicKagari/StardewBake/releases/tag/v0.5.0-alpha.2) · [How to test](docs/TESTING.md) · [Report a result](https://github.com/MagicKagari/StardewBake/issues/new/choose)
 
 > This is an early test build. Back up your saves before you try it.
 

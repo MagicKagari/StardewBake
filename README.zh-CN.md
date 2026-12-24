@@ -4,7 +4,7 @@
 
 给装了很多 mod 的星露谷物语缩短启动和读档时间。各个 mod 会让 SMAPI 反复解码同一批 PNG 图片，StardewBake 把解码好的像素留下来，再要的时候直接给一份副本。默认存在内存里，也可以选择存到硬盘，这样以后每次启动都能跳过大部分解码。
 
-[**下载测试版**](releases/StardewBake-0.5.0-alpha.2-win-x64.zip) · [怎么测试](docs/TESTING.zh-CN.md) · [提交反馈](https://github.com/MagicKagari/StardewBake/issues/new/choose)
+[**下载测试版**](https://github.com/MagicKagari/StardewBake/releases/tag/v0.5.0-alpha.2) · [怎么测试](docs/TESTING.zh-CN.md) · [提交反馈](https://github.com/MagicKagari/StardewBake/issues/new/choose)
 
 > 这是早期测试版。试用前请先备份存档。
 

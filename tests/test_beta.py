@@ -92,7 +92,7 @@ class BetaPackage(unittest.TestCase):
             for name, folder in texts.items():
                 self.assertEqual(z.read("StardewBake/" + name), (folder / name).read_bytes())
         for readme in ("README.md", "README.zh-CN.md"):
-            self.assertIn(f"(releases/{archive.name})", (ROOT / readme).read_text(encoding="utf-8"))
+            self.assertIn(f"/releases/tag/v{version})", (ROOT / readme).read_text(encoding="utf-8"))
 
     def test_local_links(self):
         for page in [*ROOT.glob("*.md"), *(ROOT / "docs").glob("*.md")]:
