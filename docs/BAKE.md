@@ -36,7 +36,11 @@ The two launches that created the cache took 188.2 and 190.4 seconds. The cache 
 
 One earlier disabled launch (262.8 s) was discarded because the test script misread an expected log line. It was run again.
 
-Not measured: a first launch after a reboot, when nothing is in the Windows file cache, hard disks, and other PCs.
+One launch right after a Windows restart, with the disk cache and nothing in the Windows file cache, took 201.9 seconds:
+123.4 to the title, 53.5 for save loading and 22.5 after loading. Nearly all of the extra time was before the title.
+The other modes were not measured after a restart, so this does not show how much the disk cache saves in that case.
+
+Not measured: hard disks and other PCs.
 
 ## Correctness
 
