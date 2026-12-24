@@ -281,6 +281,28 @@ C.UseStore(folder,false); C.ModeChanged(6); Read(); C.Reset(); C.CloseStore();
 Require(beforeBake.SequenceEqual(Outside()) && Directory.GetFiles(folder).Select(Path.GetFileName).OrderBy(f=>f)
     .SequenceEqual(new[]{"index.bin","pixels.bin"}),"bake: writes only its own two files");
 
+C.BeginNight();
+Require(C.Current==null,"night: inactive without the disk cache");
+C.UseStore(folder,false);
+C.BeginNight();
+var night=C.Current;
+Require(night?.Name=="night" && Read().Data.SequenceEqual(reference.Data) && night.Hits==1,"night: reads the disk cache");
+C.BeginNight();
+Require(ReferenceEquals(C.Current,night),"night: saving keeps the open phase");
+C.ModeChanged(3);
+Require(ReferenceEquals(C.Current,night),"night: unaffected by the playing mode");
+C.Reset();
+Read();
+Require(C.Current==null && night.Requests==1,"night: day start closes it");
+C.ModeChanged(6);
+C.BeginNight();
+C.ModeChanged(0);
+Require(C.Current==null,"night: return to title closes it");
+C.Install(new Harmony("testing.bake"),mods,new ModConfig{ EnableStartup=false },()=>true,(m,l)=>log.Add(m));
+C.BeginNight();
+Require(C.Current==null && C.Store!=null,"night: multiplayer bypassed");
+C.CloseStore();
+
 var random=new Random(7);
 int rejected=0;
 for (int round=0;round<4000;round++)

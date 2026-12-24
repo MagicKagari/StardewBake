@@ -5,7 +5,7 @@
   "startup.name": "加快启动",
   "startup.tooltip": "关闭后只加快读档。",
   "bake.name": "把解码好的图片存到硬盘（实验功能）",
-  "bake.tooltip": "首次启动时会在本 Mod 文件夹里生成缓存，之后直接读取，不再重复解码 PNG。占用空间与 Mod 的 PNG 总大小相近。图片有变化时会自动更新。",
+  "bake.tooltip": "首次启动时会在本 Mod 文件夹里生成缓存，之后启动、读档和过夜时直接读取，不再重复解码 PNG。占用空间与 Mod 的 PNG 总大小相近。图片有变化时会自动更新。",
   "rebuild.name": "下次启动时重建图片缓存",
   "rebuild.tooltip": "如果某个 Mod 的图片看起来还是旧的，可以勾选。重建后会自动取消勾选。也可以在关闭游戏后直接删除 cache 文件夹。",
   "command.help": "下次启动游戏时重建 StardewBake 的图片缓存。",

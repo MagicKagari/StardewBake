@@ -223,6 +223,18 @@ internal static class PngReuse
         }
     }
 
+    // Overnight updates reload many images, most of all when the season changes. Needs the disk cache, so that
+    // the memory cache stays limited to loading. Called at day end and again before saving, because the player
+    // can leave the night's menus open for longer than the phase timeout. DayStarted closes the phase.
+    internal static void BeginNight()
+    {
+        if (!OnThread || window?.Name == "night")
+            return;
+        Reset();
+        if (enabled && store != null && !inMultiplayer())
+            Start("night");
+    }
+
     internal static void EndWorld(PixelCache __state, Exception __exception)
     {
         if (__state == null || !OnThread)

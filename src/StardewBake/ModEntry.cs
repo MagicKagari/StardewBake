@@ -70,7 +70,8 @@ public sealed class ModEntry : Mod
                 helper.Events.Display.Rendered += OnRendered;
             }
             helper.Events.GameLoop.DayStarted += OnDayStarted;
-            helper.Events.GameLoop.Saving += (_, _) => PngReuse.Reset();
+            helper.Events.GameLoop.DayEnding += (_, _) => PngReuse.BeginNight();
+            helper.Events.GameLoop.Saving += (_, _) => PngReuse.BeginNight();
             helper.Events.GameLoop.ReturnedToTitle += (_, _) => PngReuse.Reset();
             helper.Events.GameLoop.OneSecondUpdateTicked += (_, _) => PngReuse.CheckTimeout();
             Monitor.Log($"PNG reuse active. CacheSizeMiB={config.CacheSizeMiB} EnableStartup={config.EnableStartup}"

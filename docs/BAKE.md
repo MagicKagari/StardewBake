@@ -4,7 +4,8 @@ Off by default and not released. Set `BakeImages` to `true` in `config.json`, or
 
 The first launch decodes PNG files with SMAPI's own decoder and stores the pixels in this mod's `cache` folder.
 Later launches read them back. Only decoded source pixels are stored, never Content Patcher results, settings or saves.
-As in 0.4.0, this is active only during startup and save loading.
+It is active during startup, save loading and overnight, from the end of a day until the next one has started.
+It is never active while you play or in multiplayer.
 
 ## When an image is decoded again
 
@@ -43,20 +44,34 @@ Not measured: a first launch after a reboot, when nothing is in the Windows file
 - 74 finished textures, after all mods' edits, matched a launch with the mod disabled.
 - All four seasons were applied in game through Content Patcher's day update, followed by reloading 12 maps.
   All 233 resulting textures matched a launch with the mod disabled.
-- The game process never changed the save copy.
+- Loading never changed the save copy.
 
-## Season changes
+## Nights
 
-The cache is inactive during play, so it does not speed these up yet. A private test mod opened it during a forced season
-update with the same mods. Seconds per update, one launch per column except the first, which is the mean of two:
+An isolated copy of one save slept through four season changes and one plain night per launch. Seconds from going to bed
+until every mod had handled the new day, mean (range). Mod disabled: three launches. The others: two launches each.
+Raw data: [night-timings.csv](evidence/night-timings.csv).
 
-| Season | Cache inactive | Cache open | Every PNG baked first (same launch) | Every PNG baked first (next launch) |
-|---|---:|---:|---:|---:|
-| Summer | 19.5 | 4.6 | 4.0 | 4.9 |
-| Fall | 21.6 | 5.6 | 4.3 | 4.5 |
-| Winter | 9.7 | 5.0 | 4.0 | 3.8 |
-| Spring | 14.1 | 4.4 | 5.7 | 4.1 |
+| Night into | Mod disabled | First time with the cache | Images already cached |
+|---|---:|---:|---:|
+| Summer 1 | 28.9 (27.2–31.7) | 14.4 (14.2–14.6) | 13.4 (13.3–13.6) |
+| Fall 1 | 30.7 (29.0–33.7) | 16.4 (15.1–17.7) | 13.9 (13.5–14.3) |
+| Winter 1 | 20.0 (19.5–20.9) | 17.0 (15.5–18.4) | 13.4 (12.5–14.3) |
+| Spring 1 | 39.9 (37.4–41.7) | 29.9 (29.8–30.1) | 28.4 (27.7–29.2) |
+| Spring 2 | 10.3 (10.1–10.6) | 12.3 (10.4–14.2) | 10.0 (10.0–10.0) |
 
-All 233 compared textures were identical in every launch. With the cache open, 268 of 4,109 requests still needed decoding.
-Baking all 23,145 PNG files first took 26 seconds, grew the cache from 852 to 1,475 MiB, and saved little more, so it is not
-planned. This was not a real night: sleeping, saving and other mods' overnight work were not measured.
+Plain nights load about 20 images and gain nothing. The night into spring keeps about 21 seconds of other morning work.
+Clicking through shipping and level-up menus is not included. This save shipped nothing.
+
+- 350 textures compared over six mornings were identical in all seven launches.
+- All 13,240 stored images matched SMAPI's decoder after these nights.
+- The written saves are not identical, with or without the cache, because the game and many mods place weeds, grass, forage
+  and items at random. Fixing the game's random seed did not remove this, since some mods use their own. Of 88 per-map
+  counts that varied between launches, 2 split exactly by cache use, where about 5 would by chance. One of them was
+  traced to a random wool spawn that also appeared, or was missing, in the other group's previous night.
+- One of the four launches with the cache had 9 extra pieces of furniture from one mod. They were placed on the loading day,
+  before any night, by a routine that uses the game's random numbers. A launch with identical settings did not have them.
+- Loading a save written with the cache was not tested separately.
+
+An earlier test forced the season update without sleeping. Baking all 23,145 PNG files in advance grew the cache from 852 to
+1,475 MiB and saved only about half a second per season, so images are stored only when they are first used.
